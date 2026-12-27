@@ -383,16 +383,37 @@
       }
 
       // 2) Kiểm tra nếu gõ trúng bất kỳ đáp án nào trong cùng khuôn mẫu độ dài
-      const matched = currentGroup.find(item => item.base === normInput);
-      if (matched) {
-        const dt = performance.now() - wordStartTime;
-        reactionTimes.push(dt);
-        totalChars += matched.compactLen;
-        score += 1;
-        elScore.textContent = String(score);
-        elInput.value = "";
-        pickNextPattern();
-      }
+      const cleanInput = rawVal.trim().toLowerCase().replace(/\s+/g, " ");
+const matched = (currentGroup || []).find(
+  (item) =>
+    (item.base && item.base === normInput) ||
+    (item.clean && item.clean.toLowerCase() === cleanInput)
+);
+
+if (matched) {
+  const dt = performance.now() - wordStartTime;
+  reactionTimes.push(dt);
+  totalChars += matched.compactLen || cleanInput.replace(/\s+/g, "").length;
+  score += 1;
+  if (elScore) elScore.textContent = String(score);
+  elInput.value = "";
+  if (typeof revealedBases !== "undefined" && revealedBases?.clear) {
+    revealedBases.clear();
+  }
+  if (typeof pickNextPattern === "function") {
+    pickNextPattern();
+  }
+  return;
+}
+      
+         
+        
+        
+        
+        
+
+    
+      
     });
 
     elStartBtn.addEventListener("click", startGame);
