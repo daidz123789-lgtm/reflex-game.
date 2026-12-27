@@ -383,12 +383,15 @@
       }
 
       // 2) Kiểm tra nếu gõ trúng bất kỳ đáp án nào trong cùng khuôn mẫu độ dài
-      const cleanInput = rawVal.trim().toLowerCase().replace(/\s+/g, " ");
-const matched = (currentGroup || []).find(
-  (item) =>
-    (item.base && item.base === normInput) ||
-    (item.clean && item.clean.toLowerCase() === cleanInput)
-);
+            const cleanInput = rawVal.trim().toLowerCase().replace(/\s+/g, " ");
+      const compactInput = normInput.replace(/\s+/g, "");
+      const matched = (currentGroup || []).find(
+        (item) =>
+          item.base === normInput ||
+          (item.base && item.base.replace(/\s+/g, "") === compactInput) ||
+          (item.text && item.text.toLowerCase() === cleanInput)
+      );
+
 
 if (matched) {
   const dt = performance.now() - wordStartTime;
