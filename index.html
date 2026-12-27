@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Đoán Từ & Đo Phản Xạ</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .app {
+      width: 100%;
+      max-width: 440px;
+      background: #1e293b;
+      border-radius: 16px;
+      padding: 20px;
+      height: fit-content;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    }
+    h1 {
+      margin: 0 0 16px;
+      font-size: 20px;
+      text-align: center;
+      color: #38bdf8;
+    }
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      background: #0f172a;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+    }
+    .word-box {
+      text-align: center;
+      padding: 24px 12px;
+      background: #0f172a;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      min-height: 100px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 8px;
+    }
+    .hint {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: #fbbf24;
+    }
+    .clue {
+      font-size: 13px;
+      color: #94a3b8;
+    }
+    input {
+      width: 100%;
+      padding: 14px;
+      font-size: 18px;
+      border-radius: 10px;
+      border: 2px solid #334155;
+      background: #0f172a;
+      color: #f8fafc;
+      outline: none;
+      margin-bottom: 12px;
+    }
+    input:focus { border-color: #38bdf8; }
+    button {
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      background: #38bdf8;
+      color: #0f172a;
+      cursor: pointer;
+    }
+    button:active { opacity: 0.85; }
+    .hidden { display: none; }
+    .result {
+      background: #0f172a;
+      padding: 14px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      line-height: 1.8;
+      font-size: 15px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Đoán Từ & Đo Phản Xạ</h1>
+
+    <div class="stats">
+      <span>Thời gian: <strong id="timer">30.0</strong>s</span>
+      <span>Đúng: <strong id="score">0</strong></span>
+      <span>Kỷ lục: <strong id="best">0</strong></span>
+    </div>
+
+    <!-- Màn hình bắt đầu -->
+    <div id="start-screen">
+      <div class="word-box">
+        <div class="clue">Bấm Bắt đầu để đo tốc độ gõ & phản xạ trong 30 giây.</div>
+      </div>
+      <button id="start-btn">Bắt đầu chơi</button>
+    </div>
+
+    <!-- Màn hình chơi -->
+    <div id="play-screen" class="hidden">
+      <div class="word-box">
+        <div class="hint" id="hint">_ _ _</div>
+        <div class="clue" id="clue">Gợi ý</div>
+      </div>
+      <input
+        type="text"
+        id="answer-input"
+        placeholder="Gõ từ đầy đủ (tự nhận khi đúng)..."
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+      />
+    </div>
+
+    <!-- Màn hình kết quả -->
+    <div id="result-screen" class="hidden">
+      <div class="result" id="result-text"></div>
+      <button id="restart-btn">Chơi lại</button>
+    </div>
+  </div>
+
+  <script>
+    const WORDS = [
+      { word: "sói", clue: "Nhân vật phản diện hay đi săn ban đêm" },
+      { word: "tiên tri", clue: "Soi vai trò người khác mỗi đêm" },
+      { word: "bảo vệ", clue: "Chặn một người bị tấn công" },
+      { word: "phù thủy", clue: "Có bình cứu và bình độc" },
+      { word: "thợ săn", clue: "Kéo theo một người khi bị loại" },
+      { word: "dân làng", clue: "Không có kỹ năng đặc biệt" },
+      { word: "tốc biến", clue: "Phép bổ trợ dịch chuyển tức thì" },
+      { word: "trợ thủ", clue: "Vị trí hỗ trợ đồng đội giao tranh" },
+      { word: "đi rừng", clue: "Người farm quái và gank sớm" },
+      { word: "xạ thủ", clue: "Gây sát thương tầm xa chủ lực" },
+      { word: "phản xạ", clue: "Khả năng đáp ứng nhanh với kích thích" },
+      { word: "tốc độ", clue: "Nhanh hay chậm trong một khoảng thời gian" },
+      { word: "chiến thuật", clue: "Kế hoạch phối hợp để thắng" },
+      { word: "trí nhớ", clue: "Khả năng lưu giữ thông tin" },
+      { word: "bình tĩnh", clue: "Giữ nhịp thở và cái đầu lạnh" },
+      { word: "tập trung", clue: "Dồn sự chú ý vào một mục tiêu" },
+      { word: "bàn phím", clue: "Nơi bạn đang gõ chữ" },
+      { word: "thời gian", clue: "Đang đếm ngược ở trên cùng" },
+      { word: "kỷ lục", clue: "Thành tích cao nhất bạn đạt được" },
+      { word: "chính xác", clue: "Không gõ sai ký tự nào" }
+    ];
+
+    const GAME_SECONDS = 30;
+    let timeLeft = GAME_SECONDS;
+    let timerId = null;
+    let currentWord = null;
+    let wordStartTime = 0;
+    let score = 0;
+    let reactionTimes = [];
+    let totalChars = 0;
+
+    const elTimer = document.getElementById("timer");
+    const elScore = document.getElementById("score");
+    const elBest = document.getElementById("best");
+    const elStart = document.getElementById("start-screen");
+    const elPlay = document.getElementById("play-screen");
+    const elResult = document.getElementById("result-screen");
+    const elHint = document.getElementById("hint");
+    const elClue = document.getElementById("clue");
+    const elInput = document.getElementById("answer-input");
+    const elResultText = document.getElementById("result-text");
+
+    elBest.textContent = localStorage.getItem("best_reflex_score") || "0";
+
+    function maskWord(word) {
+      return word
+        .split("")
+        .map((ch, idx) => {
+          if (ch === " ") return " ";
+          if (idx === 0 || idx === word.length - 1) return ch;
+          return "_";
+        })
+        .join(" ");
+    }
+
+    function nextWord() {
+      const pick = WORDS[Math.floor(Math.random() * WORDS.length)];
+      currentWord = pick;
+      elHint.textContent = maskWord(pick.word);
+      elClue.textContent = pick.clue;
+      elInput.value = "";
+      wordStartTime = performance.now();
+    }
+
+    function startGame() {
+      score = 0;
+      reactionTimes = [];
+      totalChars = 0;
+      timeLeft = GAME_SECONDS;
+      elScore.textContent = "0";
+      elTimer.textContent = timeLeft.toFixed(1);
+
+      elStart.classList.add("hidden");
+      elResult.classList.add("hidden");
+      elPlay.classList.remove("hidden");
+
+      nextWord();
+      elInput.focus();
+
+      const startAt = performance.now();
+      clearInterval(timerId);
+      timerId = setInterval(() => {
+        const elapsed = (performance.now() - startAt) / 1000;
+        timeLeft = Math.max(0, GAME_SECONDS - elapsed);
+        elTimer.textContent = timeLeft.toFixed(1);
+        if (timeLeft <= 0) endGame();
+      }, 100);
+    }
+
+    function endGame() {
+      clearInterval(timerId);
+      elPlay.classList.add("hidden");
+      elResult.classList.remove("hidden");
+
+      const best = Number(localStorage.getItem("best_reflex_score") || "0");
+      if (score > best) {
+        localStorage.setItem("best_reflex_score", String(score));
+        elBest.textContent = String(score);
+      }
+
+      const avgMs = reactionTimes.length
+        ? Math.round(reactionTimes.reduce((a, b) => a + b, 0) / reactionTimes.length)
+        : 0;
+      const fastestMs = reactionTimes.length ? Math.round(Math.min(...reactionTimes)) : 0;
+      const cps = (totalChars / GAME_SECONDS).toFixed(2);
+
+      elResultText.innerHTML = `
+        <strong>Số từ đúng:</strong> ${score}<br/>
+        <strong>Phản xạ trung bình:</strong> ${avgMs} ms/từ<br/>
+        <strong>Từ nhanh nhất:</strong> ${fastestMs} ms<br/>
+        <strong>Tốc độ gõ:</strong> ${cps} ký tự/giây
+      `;
+    }
+
+    elInput.addEventListener("input", () => {
+      if (!currentWord) return;
+      const typed = elInput.value.trim().toLowerCase();
+      if (typed === currentWord.word.toLowerCase()) {
+        const dt = performance.now() - wordStartTime;
+        reactionTimes.push(dt);
+        totalChars += currentWord.word.length;
+        score += 1;
+        elScore.textContent = String(score);
+        nextWord();
+      }
+    });
+
+    document.getElementById("start-btn").addEventListener("click", startGame);
+    document.getElementById("restart-btn").addEventListener("click", startGame);
+  </script>
+</body>
+</html>
